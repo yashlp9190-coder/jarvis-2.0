@@ -1,0 +1,165 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidMemory(data, userId) {
+      return data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.content is string && data.content.size() >= 1 && data.content.size() <= 4000 &&
+        data.category in ['Personal', 'Project', 'Research', 'Decision', 'Voice', 'Vision', 'Developer', 'Learning'] &&
+        (!('topic' in data) || (data.topic is string && data.topic.size() <= 60)) &&
+        data.importance is int && data.importance >= 1 && data.importance <= 5 &&
+        (!('sourceRef' in data) || (data.sourceRef is string && data.sourceRef.size() <= 160)) &&
+        data.expirationLabel in ['Never', '7 Days', '30 Days', '90 Days'] &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidWorkflow(data, userId) {
+      return data.userId == userId &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 500)) &&
+        data.trigger is string && data.trigger.size() >= 1 && data.trigger.size() <= 120 &&
+        data.steps is list && data.steps.size() <= 12 && (data.steps.size() == 0 || data.steps[0] is string) &&
+        data.status in ['ACTIVE', 'PAUSED', 'DRAFT'] &&
+        data.requiresApproval is bool &&
+        data.retryLimit is int && data.retryLimit >= 0 && data.retryLimit <= 5 &&
+        data.runCount is int && data.runCount >= 0 && data.runCount <= 100000 &&
+        (!('lastRunResult' in data) || (data.lastRunResult is string && data.lastRunResult.size() <= 200)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidFeatureOverride(data, userId, featureId) {
+      return data.userId == userId &&
+        data.featureId is string && data.featureId == featureId &&
+        data.featureId.size() >= 1 && data.featureId.size() <= 20 &&
+        data.implementationStatus in ['IMPLEMENTED', 'PARTIAL', 'PLANNED'] &&
+        data.testingStatus in ['VERIFIED', 'IN_TESTING', 'NOT_TESTED'] &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 500)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidVoiceCommand(data, userId) {
+      return data.userId == userId &&
+        data.phrase is string && data.phrase.size() >= 1 && data.phrase.size() <= 120 &&
+        data.action is string && data.action.size() >= 1 && data.action.size() <= 200 &&
+        data.category in ['NAVIGATION', 'BRAIN', 'MEMORY', 'AUTOMATION', 'CUSTOM'] &&
+        data.usageCount is int && data.usageCount >= 0 && data.usageCount <= 100000 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAuditLog(data, userId) {
+      return data.userId == userId &&
+        data.eventType is string && data.eventType.size() >= 1 && data.eventType.size() <= 60 &&
+        data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 300 &&
+        data.severity in ['INFO', 'WARNING', 'ALERT'] &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    match /users/{userId} {
+      // No profile doc needed directly, keep closed
+      allow read, write: if false;
+
+      match /memories/{memoryId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(memoryId);
+        allow create: if isOwner(userId) && isValidId(memoryId) &&
+          incoming().keys().hasAll(['userId', 'title', 'content', 'category', 'importance', 'expirationLabel', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'title', 'content', 'category', 'topic', 'importance', 'sourceRef', 'expirationLabel', 'createdAt', 'updatedAt']) &&
+          isValidMemory(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(memoryId) &&
+          isValidMemory(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'content', 'category', 'topic', 'importance', 'sourceRef', 'expirationLabel', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(memoryId);
+      }
+
+      match /workflows/{workflowId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(workflowId);
+        allow create: if isOwner(userId) && isValidId(workflowId) &&
+          incoming().keys().hasAll(['userId', 'name', 'trigger', 'steps', 'status', 'requiresApproval', 'retryLimit', 'runCount', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'name', 'description', 'trigger', 'steps', 'status', 'requiresApproval', 'retryLimit', 'runCount', 'lastRunResult', 'createdAt', 'updatedAt']) &&
+          isValidWorkflow(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(workflowId) &&
+          isValidWorkflow(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'trigger', 'steps', 'status', 'requiresApproval', 'retryLimit', 'runCount', 'lastRunResult', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(workflowId);
+      }
+
+      match /featureOverrides/{featureId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(featureId);
+        allow create: if isOwner(userId) && isValidId(featureId) &&
+          incoming().keys().hasAll(['userId', 'featureId', 'implementationStatus', 'testingStatus', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'featureId', 'implementationStatus', 'testingStatus', 'notes', 'createdAt', 'updatedAt']) &&
+          isValidFeatureOverride(incoming(), userId, featureId);
+        allow update: if isOwner(userId) && isValidId(featureId) &&
+          isValidFeatureOverride(incoming(), userId, featureId) &&
+          incoming().userId == existing().userId &&
+          incoming().featureId == existing().featureId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['implementationStatus', 'testingStatus', 'notes', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(featureId);
+      }
+
+      match /voiceCommands/{commandId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(commandId);
+        allow create: if isOwner(userId) && isValidId(commandId) &&
+          incoming().keys().hasAll(['userId', 'phrase', 'action', 'category', 'usageCount', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'phrase', 'action', 'category', 'usageCount', 'createdAt', 'updatedAt']) &&
+          isValidVoiceCommand(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(commandId) &&
+          isValidVoiceCommand(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['phrase', 'action', 'category', 'usageCount', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(commandId);
+      }
+
+      match /auditLogs/{logId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(logId);
+        allow create: if isOwner(userId) && isValidId(logId) &&
+          incoming().keys().hasAll(['userId', 'eventType', 'summary', 'severity', 'createdAt']) &&
+          incoming().keys().hasOnly(['userId', 'eventType', 'summary', 'severity', 'createdAt']) &&
+          isValidAuditLog(incoming(), userId);
+        // Audit logs are immutable after creation
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(logId);
+      }
+    }
+  }
+}

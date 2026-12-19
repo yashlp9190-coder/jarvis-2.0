@@ -1,0 +1,110 @@
+{
+  "entities": {
+    "MemoryItem": {
+      "title": "MemoryItem",
+      "description": "A user-authored memory entry in the unified Jarvis memory system.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "title": { "type": "string", "description": "Memory title (1-120 chars)" },
+        "content": { "type": "string", "description": "Memory content body (1-4000 chars)" },
+        "category": {
+          "type": "string",
+          "enum": ["Personal", "Project", "Research", "Decision", "Voice", "Vision", "Developer", "Learning"]
+        },
+        "topic": { "type": "string", "description": "Optional topic tag (0-60 chars)" },
+        "importance": { "type": "integer", "description": "Priority rank 1 to 5" },
+        "sourceRef": { "type": "string", "description": "Optional source reference (0-160 chars)" },
+        "expirationLabel": { "type": "string", "enum": ["Never", "7 Days", "30 Days", "90 Days"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Written with FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Written with FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "title", "content", "category", "importance", "expirationLabel", "createdAt", "updatedAt"]
+    },
+    "WorkflowItem": {
+      "title": "WorkflowItem",
+      "description": "An automation workflow definition managed by the common automation engine.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "trigger": { "type": "string" },
+        "steps": { "type": "array", "description": "Bounded list of up to 12 step strings" },
+        "status": { "type": "string", "enum": ["ACTIVE", "PAUSED", "DRAFT"] },
+        "requiresApproval": { "type": "boolean" },
+        "retryLimit": { "type": "integer" },
+        "runCount": { "type": "integer" },
+        "lastRunResult": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Written with FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Written with FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "name", "trigger", "steps", "status", "requiresApproval", "retryLimit", "runCount", "createdAt", "updatedAt"]
+    },
+    "FeatureOverride": {
+      "title": "FeatureOverride",
+      "description": "User status override and testing notes for a capability in the 400-feature registry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "featureId": { "type": "string" },
+        "implementationStatus": { "type": "string", "enum": ["IMPLEMENTED", "PARTIAL", "PLANNED"] },
+        "testingStatus": { "type": "string", "enum": ["VERIFIED", "IN_TESTING", "NOT_TESTED"] },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Written with FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Written with FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "featureId", "implementationStatus", "testingStatus", "createdAt", "updatedAt"]
+    },
+    "VoiceCommandItem": {
+      "title": "VoiceCommandItem",
+      "description": "Custom voice command entry for the voice dictionary.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "phrase": { "type": "string" },
+        "action": { "type": "string" },
+        "category": { "type": "string", "enum": ["NAVIGATION", "BRAIN", "MEMORY", "AUTOMATION", "CUSTOM"] },
+        "usageCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Written with FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Written with FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "phrase", "action", "category", "usageCount", "createdAt", "updatedAt"]
+    },
+    "AuditLogItem": {
+      "title": "AuditLogItem",
+      "description": "Security and activity transparency log entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "eventType": { "type": "string" },
+        "summary": { "type": "string" },
+        "severity": { "type": "string", "enum": ["INFO", "WARNING", "ALERT"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Written with FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "eventType", "summary", "severity", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/memories/{memoryId}": {
+      "schema": { "$ref": "#/entities/MemoryItem" },
+      "description": "Per-user unified memory entries"
+    },
+    "/users/{userId}/workflows/{workflowId}": {
+      "schema": { "$ref": "#/entities/WorkflowItem" },
+      "description": "Per-user automation workflows"
+    },
+    "/users/{userId}/featureOverrides/{featureId}": {
+      "schema": { "$ref": "#/entities/FeatureOverride" },
+      "description": "Per-user capability status overrides and test notes"
+    },
+    "/users/{userId}/voiceCommands/{commandId}": {
+      "schema": { "$ref": "#/entities/VoiceCommandItem" },
+      "description": "Per-user custom voice command dictionary"
+    },
+    "/users/{userId}/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLogItem" },
+      "description": "Per-user security and transparency event log"
+    }
+  }
+}

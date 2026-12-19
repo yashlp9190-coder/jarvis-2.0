@@ -1,0 +1,6 @@
+{
+  "name": "Jarvis AI",
+  "description": "Unified AI command center combining a Gemini-powered brain, computer vision, voice controls, shared permission manager, unified memory, automation workflows, and the 400-capability modular registry.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

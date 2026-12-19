@@ -1,0 +1,22 @@
+<resources>
+    <string name="app_name">Jarvis AI</string>
+    <string name="tagline">Unified Modular Intelligence</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="sign_out">Sign out</string>
+    <string name="nav_command">Command</string>
+    <string name="nav_modules">Modules</string>
+    <string name="nav_labs">Labs</string>
+    <string name="nav_memory">Memory</string>
+    <string name="nav_engine">Engine</string>
+    <string name="cd_core_banner">Jarvis AI neural arc core banner</string>
+    <string name="cd_vision_placeholder">Computer vision viewfinder placeholder</string>
+    <string name="cd_send_message">Send message to Jarvis AI</string>
+    <string name="cd_voice_input">Start voice command dictation</string>
+    <string name="cd_stop_voice">Stop speaking or listening</string>
+    <string name="cd_settings">Open settings and preferences</string>
+    <string name="cd_add_memory">Add new memory entry</string>
+    <string name="cd_add_workflow">Create new automation workflow</string>
+    <string name="cd_export_memories">Export memories</string>
+    <string name="cd_clear_chat">Clear conversation</string>
+    <string name="cd_pick_image">Select image for analysis</string>
+</resources>
